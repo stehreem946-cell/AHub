@@ -26,6 +26,8 @@ do
 		HUB_TITLE = "AURA HUB", ENGINE_BADGE = "ITACHI SHARINGAN",
 		CREATOR_ROBLOX = "Hamzasaifi123321", CREATOR_INSTA = "Hamza_bbu_001",
 		CREATOR_DISCORD = "ilovesab0096", OWNER_USERNAME = "Hamzasaifi123321",
+		OVERHEAD_TOP_TEXT = "🥶==¥=={AURA HUB v8}==¥==⛓️",
+		OVERHEAD_SUB_TEXT = "[MADE BY GAWD HAMZA BBJ🥶]",
 		LOAD_DURATION = 5.0, LOAD_TAG = "ITACHI SHARINGAN ENGINE",
 		TOP_TITLE = "UCHIHA GENJUTSU", SUB_TITLE = "MANGEKYO EDITION",
 		MAIN_TITLE = "AURA HUB", WELCOME_TEXT = "Welcome, " .. tostring(lp and lp.DisplayName or "Player"),
@@ -34,7 +36,7 @@ do
 		GREEN_LIGHT = Color3.fromRGB(72, 235, 135), GREEN_DARK = Color3.fromRGB(20, 92, 52),
 		TAB_BG_DARK = Color3.fromRGB(18, 28, 22), TAB_BG_DARK_ACTIVE = Color3.fromRGB(34, 128, 72),
 		RED_DARK = Color3.fromRGB(130, 20, 34), RED_GLOW = Color3.fromRGB(255, 58, 86),
-		antiLagEnabled = false, overheadBannerEnabled = true, overheadGui = nil,
+		antiLagEnabled = false, overheadBannerEnabled = true, overheadGui = nil, overheadConn = nil,
 	}
 
 	function Core.make(cls, props, parent)
@@ -60,20 +62,38 @@ do
 	function Core.setAntiLag(v) Core.antiLagEnabled = (v == true) end
 	function Core.getOverheadEnabled() return Core.overheadBannerEnabled == true end
 	function Core.removeOverheadBanner()
+		if Core.overheadConn then pcall(function() Core.overheadConn:Disconnect() end) Core.overheadConn = nil end
 		if Core.overheadGui then pcall(function() Core.overheadGui:Destroy() end) Core.overheadGui = nil end
 	end
 	function Core.attachOverheadBanner(char)
 		Core.removeOverheadBanner()
-		if not Core.overheadBannerEnabled or not char then return end
-		local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
-		if not head then return end
-		local bb = Core.make("BillboardGui", { Name = "AuraHubOverheadGui", Adornee = head, Size = UDim2.fromOffset(220, 44), StudsOffset = Vector3.new(0, 3.2, 0), AlwaysOnTop = true }, parentGui)
-		Core.make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = Core.HUB_TITLE .. " • " .. Core.OWNER_USERNAME, Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Core.GREEN_LIGHT }, bb)
+		if Core.antiLagEnabled or not Core.overheadBannerEnabled or not char or not char.Parent then return end
+		local adornee = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
+		if not adornee then return end
+		local bb = Core.make("BillboardGui", {
+			Name = "AuraHubOverheadGui", Adornee = adornee,
+			Size = UDim2.new(13.5, 0, 2.8, 0), StudsOffset = Vector3.new(0, 3.4, 0),
+			AlwaysOnTop = true, MaxDistance = 220, ResetOnSpawn = false
+		}, adornee)
+		local topLbl = Core.make("TextLabel", { Size = UDim2.new(1, 0, 0.56, 0), BackgroundTransparency = 1, Text = Core.OVERHEAD_TOP_TEXT, Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = Color3.fromRGB(255, 65, 85), TextStrokeTransparency = 0.05 }, bb)
+		local subLbl = Core.make("TextLabel", { Size = UDim2.new(1, 0, 0.42, 0), Position = UDim2.new(0, 0, 0.57, 0), BackgroundTransparency = 1, Text = Core.OVERHEAD_SUB_TEXT, Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = Color3.fromRGB(255, 190, 110), TextStrokeTransparency = 0.05 }, bb)
 		Core.overheadGui = bb
+		Core.overheadConn = RunService.RenderStepped:Connect(function()
+			if Core.antiLagEnabled or not Core.overheadBannerEnabled or not bb or not bb.Parent then Core.removeOverheadBanner() return end
+			local t = os.clock()
+			local function blend(off)
+				local rb = Color3.fromHSV(((t * 0.35) + off) % 1, 0.92, 1)
+				local p = 0.5 + 0.5 * math.sin(t * 3.4 + off * 6.28)
+				local bm = Color3.fromRGB(math.floor(135 + p * 120), math.floor(8 + p * 16), math.floor(18 + p * 26))
+				return rb:Lerp(bm, 0.38 + 0.27 * math.sin(t * 1.8 + off * 3.14))
+			end
+			topLbl.TextColor3 = blend(0.0)
+			subLbl.TextColor3 = blend(0.33)
+		end)
 	end
 	function Core.setOverheadBannerEnabled(v)
 		Core.overheadBannerEnabled = (v == true)
-		if Core.overheadBannerEnabled and lp.Character then Core.attachOverheadBanner(lp.Character) else Core.removeOverheadBanner() end
+		if Core.overheadBannerEnabled and lp and lp.Character and not Core.antiLagEnabled then Core.attachOverheadBanner(lp.Character) else Core.removeOverheadBanner() end
 	end
 	function Core.isSpecialAuraOwner() return tostring(lp and lp.Name or ""):lower() == Core.OWNER_USERNAME:lower() end
 	_G.AuraHubV8Core = Core
@@ -96,8 +116,7 @@ do
 		_G.AuraHubV8_FlyActive, _G.AuraHubV8_FlyPos, _G.AuraHubV8_FlyRootCF, _G.AuraHubV8_FlyVel = false, nil, nil, Vector3.zero
 		if _G.AuraHubV8_ScopeGui then _G.AuraHubV8_ScopeGui.Enabled = false end
 		local cam = Core.Workspace.CurrentCamera
-		local lp = Core.lp
-		local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+		local hum = Core.lp and Core.lp.Character and Core.lp.Character:FindFirstChildOfClass("Humanoid")
 		if hum then
 			hum.PlatformStand = false
 			if St.savedWalkSpeed then hum.WalkSpeed = St.savedWalkSpeed end
@@ -192,11 +211,10 @@ do
 		local m = Instance.new("Model") m.Name = "AuraHubPulsarRig" m.Parent = Ws
 		local rings = {}
 		for rIdx = 1, 5 do
-			local segs = {}
-			local count = 18 + rIdx * 4
+			local segs, count = {}, 18 + rIdx * 4
 			for i = 1, count do
-				local col = (rIdx % 2 == 0) and Core.GREEN_LIGHT or Color3.fromRGB(165, 255, 205)
-				table.insert(segs, { part = Ru.mkPart(m, "RingSeg", Enum.Material.Neon, col, 0.12, Vector3.new(0.12, 0.12, 0.4)), ang = ((i - 1) / count) * math.pi * 2 })
+				local col = (rIdx % 2 == 0) and Color3.fromRGB(190, 55, 255) or Color3.fromRGB(255, 65, 165)
+				table.insert(segs, { part = Ru.mkPart(m, "RingSeg", Enum.Material.Neon, col, 0.1, Vector3.new(0.12, 0.12, 0.4)), ang = ((i - 1) / count) * math.pi * 2 })
 			end
 			table.insert(rings, { idx = rIdx, segs = segs })
 		end
@@ -210,12 +228,13 @@ do
 			local baseCF = (St.auraState.positionMode == "HEAD") and (root.CFrame * CFrame.new(0, 2.2, 0)) or (root.CFrame * CFrame.new(0, 0.4, -St.auraState.distance * 0.45))
 			for _, ring in ipairs(rings) do
 				local rad = (1.35 + ring.idx * 0.52) * sc
+				local tilt = CFrame.Angles(math.rad(ring.idx * 24 + t * 18), math.rad(ring.idx * 35), 0)
 				local spin = t * (0.6 + St.auraState.orbitalSpeed * 0.25) * ((ring.idx % 2 == 0) and -1 or 1)
 				for _, s in ipairs(ring.segs) do
 					local a1, a2 = s.ang + spin, s.ang + spin + (math.pi * 2 / #ring.segs) * 0.72
-					local p1 = baseCF:PointToWorldSpace(Vector3.new(math.cos(a1) * rad, math.sin(a1) * rad * 0.65, math.sin(ring.idx + t) * 0.25))
-					local p2 = baseCF:PointToWorldSpace(Vector3.new(math.cos(a2) * rad, math.sin(a2) * rad * 0.65, math.sin(ring.idx + t) * 0.25))
-					s.part.Size = Vector3.new(0.11 * sc, 0.11 * sc, math.max(0.12, (p2 - p1).Magnitude * 1.1))
+					local p1 = (baseCF * tilt):PointToWorldSpace(Vector3.new(math.cos(a1) * rad, math.sin(a1) * rad, 0))
+					local p2 = (baseCF * tilt):PointToWorldSpace(Vector3.new(math.cos(a2) * rad, math.sin(a2) * rad, 0))
+					s.part.Size = Vector3.new(0.12 * sc, 0.12 * sc, math.max(0.12, (p2 - p1).Magnitude * 1.12))
 					s.part.CFrame = CFrame.lookAt((p1 + p2) * 0.5, p2)
 				end
 			end
@@ -232,10 +251,12 @@ do
 		if Core.getAntiLag() or not St.auraState.crownEnabled or not lp.Character then return end
 		local m = Instance.new("Model") m.Name = "AuraHubCrownRig" m.Parent = Ws
 		local gold = Color3.fromRGB(255, 204, 52)
-		local spikes = {}
+		local baseBand = Ru.mkPart(m, "CrownBand", Enum.Material.Metal, gold, 0, Vector3.new(0.16, 1.5, 1.5))
+		local gems, spikes = {}, {}
 		for i = 1, 12 do
 			local ang = ((i - 1) / 12) * math.pi * 2
-			table.insert(spikes, { part = Ru.mkPart(m, "CrownSpike", Enum.Material.Neon, (i % 3 == 0) and Core.RED_GLOW or gold, 0.05, Vector3.new(0.14, 0.55, 0.14)), ang = ang })
+			table.insert(spikes, { part = Ru.mkPart(m, "CrownSpike", Enum.Material.Neon, gold, 0.05, Vector3.new(0.15, 0.58, 0.15)), ang = ang })
+			table.insert(gems, { part = Ru.mkPart(m, "CrownGem", Enum.Material.Neon, (i % 2 == 0) and Color3.fromRGB(255, 35, 95) or Color3.fromRGB(35, 225, 255), 0.05, Vector3.new(0.16, 0.16, 0.16)), ang = ang })
 		end
 		local conn = Core.RunService.RenderStepped:Connect(function()
 			if Core.getAntiLag() or not St.auraState.crownEnabled or not lp.Character then Ru.destroyCrownRig() return end
@@ -245,11 +266,16 @@ do
 			local sc = 0.65 + St.auraState.crownSize * 0.11
 			local h = 1.15 + St.auraState.crownHeight * 0.12
 			local cf = head.CFrame * CFrame.new(0, h, 0) * CFrame.Angles(0, t * (0.8 + St.auraState.crownSpeed * 0.35), 0)
-			for _, sp in ipairs(spikes) do
-				local r = 0.72 * sc
-				local pos = cf:PointToWorldSpace(Vector3.new(math.cos(sp.ang) * r, 0.18 * sc, math.sin(sp.ang) * r))
-				sp.part.Size = Vector3.new(0.14 * sc, (0.48 + 0.12 * math.sin(t * 6 + sp.ang * 3)) * sc, 0.14 * sc)
-				sp.part.CFrame = CFrame.lookAt(pos, cf.Position + Vector3.new(0, h + 1.5, 0))
+			baseBand.Size = Vector3.new(0.18 * sc, 1.48 * sc, 1.48 * sc)
+			baseBand.CFrame = cf * CFrame.Angles(0, 0, math.rad(90))
+			for i, sp in ipairs(spikes) do
+				local r = 0.74 * sc
+				local pos = cf:PointToWorldSpace(Vector3.new(math.cos(sp.ang) * r, 0.24 * sc, math.sin(sp.ang) * r))
+				sp.part.Size = Vector3.new(0.14 * sc, (0.52 + 0.10 * math.sin(t * 6 + sp.ang * 3)) * sc, 0.14 * sc)
+				sp.part.CFrame = CFrame.lookAt(pos, cf.Position + Vector3.new(0, h + 1.6, 0))
+				local gm = gems[i]
+				gm.part.Size = Vector3.new(0.17 * sc, 0.17 * sc, 0.17 * sc)
+				gm.part.CFrame = CFrame.new(cf:PointToWorldSpace(Vector3.new(math.cos(sp.ang) * (0.78 * sc), 0.04 * sc, math.sin(sp.ang) * (0.78 * sc))))
 			end
 		end)
 		_G.AuraHubV8_CrownRig = { model = m, conn = conn }
@@ -730,7 +756,7 @@ do
 
 	_G.AuraHubV8_LoadParts = { loadGui = loadGui, loadRoot = loadRoot, codeLines = codeLines, fibers = fibers, spinLayer = spinLayer, topLid = topLid, botLid = botLid }
 end
--- // PART 18/28: LOADING PROGRESS, GLOW PULSE & MAIN UI SHELL
+-- // PART 18/28: LOADING PROGRESS, VERTICAL SIDEBAR SHELL & CODE BG
 do
 	local Core18, LP = _G.AuraHubV8Core, _G.AuraHubV8_LoadParts
 	local leftCol = Core18.make("Frame", { Size = UDim2.fromScale(0.52, 0.82), Position = UDim2.fromScale(0.04, 0.09), BackgroundTransparency = 1, ZIndex = 5 }, LP.loadRoot)
@@ -745,25 +771,40 @@ do
 	Core18.round(barFill, 999)
 
 	local mainGui = Core18.make("ScreenGui", { Name = "AuraHubUI", ResetOnSpawn = false, DisplayOrder = 1000000, Enabled = false }, Core18.parentGui)
-	local mainFrame = Core18.make("Frame", { Size = UDim2.fromOffset(472, 340), Position = UDim2.new(0.5, -236, 0.5, -170), BackgroundColor3 = Core18.BG_DARK, BorderSizePixel = 0, ClipsDescendants = false, ZIndex = 2 }, mainGui)
+	local mainFrame = Core18.make("Frame", { Size = UDim2.fromOffset(500, 344), Position = UDim2.new(0.5, -250, 0.5, -172), BackgroundColor3 = Core18.BG_DARK, BorderSizePixel = 0, ClipsDescendants = false, ZIndex = 2 }, mainGui)
 	Core18.round(mainFrame, 12)
 	local mainStroke = Core18.stroke(mainFrame, Core18.GREEN_LIGHT, 2, 0.08)
 	if _G.AuraHubV8_ApplyFlickerBorder then _G.AuraHubV8_ApplyFlickerBorder(mainFrame, mainStroke, 17) end
 
+	-- Scrolling code background inside mainFrame
+	local codeBg = Core18.make("Frame", { Name = "AuraHubCodeBG", Size = UDim2.new(1, -8, 1, -44), Position = UDim2.fromOffset(4, 40), BackgroundColor3 = Color3.fromRGB(6, 11, 8), BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 2 }, mainFrame)
+	Core18.round(codeBg, 10)
+	local uiSnips = { "local rig = buildPulsarRig(5, CROWN)", "SpecialAura.Railgun:Ready()", "SpecialAura.Blaster:Charge()", "owner = 'Hamzasaifi123321'" }
+	local uiCodeRows = {}
+	for i = 1, 13 do
+		table.insert(uiCodeRows, { lbl = Core18.make("TextLabel", { Size = UDim2.new(1.5, 0, 0, 15), Position = UDim2.fromOffset(8, (i - 1) * 24), BackgroundTransparency = 1, Text = uiSnips[((i - 1) % #uiSnips) + 1] .. " // 0x" .. string.format("%X", i * 151), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Code, TextSize = 10, TextColor3 = Core18.GREEN_LIGHT, TextTransparency = 0.80, ZIndex = 2 }, codeBg), y = (i - 1) * 24, spd = 12 + (i % 3) * 5 })
+	end
+
 	local header = Core18.make("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Core18.BG_PANEL, BorderSizePixel = 0, ZIndex = 4 }, mainFrame)
 	Core18.round(header, 12)
-	Core18.make("TextLabel", { Size = UDim2.new(1, -130, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = Core18.HUB_TITLE .. " v8", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = Core18.GREEN_LIGHT, ZIndex = 5 }, header)
+	Core18.make("TextLabel", { Size = UDim2.new(1, -90, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = Core18.HUB_TITLE .. " v8", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = Core18.GREEN_LIGHT, ZIndex = 5 }, header)
 	local btnMin = Core18.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 24), Position = UDim2.new(1, -34, 0.5, -12), BackgroundColor3 = Color3.fromRGB(16, 34, 22), Text = "-", Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = Core18.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, header)
 	Core18.round(btnMin, 6)
 
-	local tabBar = Core18.make("Frame", { Size = UDim2.new(1, -12, 0, 28), Position = UDim2.fromOffset(6, 40), BackgroundTransparency = 1, ZIndex = 4 }, mainFrame)
-	local tabNames, tabButtons, pages = { "AURA", "UFO", "EFFECTS", "SETTINGS", "CREDITS" }, {}, {}
+	-- Vertical sidebar (4 tabs: AURA, SPECIAL AURA, SETTINGS, CREDITS)
+	local sidebarW = 104
+	local tabBar = Core18.make("Frame", { Name = "VerticalTabBar", Size = UDim2.new(0, sidebarW, 1, -50), Position = UDim2.fromOffset(8, 44), BackgroundTransparency = 1, ZIndex = 5 }, mainFrame)
+	local tabNames, tabButtons, pages = { "AURA", "SPECIAL AURA", "SETTINGS", "CREDITS" }, {}, {}
 	for i, name in ipairs(tabNames) do
-		local b = Core18.makeCtrl("TextButton", { Size = UDim2.new(0.2, -4, 1, 0), Position = UDim2.new((i - 1) * 0.2, 2, 0, 0), BackgroundColor3 = (i == 1) and Core18.TAB_BG_DARK_ACTIVE or Core18.TAB_BG_DARK, Text = name, Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Core18.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 5 }, tabBar)
+		local b = Core18.makeCtrl("TextButton", { Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, (i - 1) * 42), BackgroundColor3 = (i == 1) and Core18.TAB_BG_DARK_ACTIVE or Core18.TAB_BG_DARK, Text = name, Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Core18.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, tabBar)
 		Core18.round(b, 6) tabButtons[name] = b
-		pages[name] = Core18.make("ScrollingFrame", { Size = UDim2.new(1, -12, 1, -76), Position = UDim2.fromOffset(6, 72), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, CanvasSize = UDim2.fromOffset(0, 0), Visible = (i == 1), ZIndex = 4 }, mainFrame)
+		pages[name] = Core18.make("ScrollingFrame", { Size = UDim2.new(1, -(sidebarW + 24), 1, -50), Position = UDim2.fromOffset(sidebarW + 16, 44), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, CanvasSize = UDim2.fromOffset(0, 0), Visible = (i == 1), ZIndex = 5 }, mainFrame)
 	end
-	local function setTab(name) for _, n in ipairs(tabNames) do pages[n].Visible = (n == name) tabButtons[n].BackgroundColor3 = (n == name) and Core18.TAB_BG_DARK_ACTIVE or Core18.TAB_BG_DARK end end
+	pages.UFO = pages["SPECIAL AURA"]
+	local function setTab(name)
+		if name == "UFO" then name = "SPECIAL AURA" end
+		for _, n in ipairs(tabNames) do pages[n].Visible = (n == name) tabButtons[n].BackgroundColor3 = (n == name) and Core18.TAB_BG_DARK_ACTIVE or Core18.TAB_BG_DARK end
+	end
 	for _, n in ipairs(tabNames) do Core18.onTap(tabButtons[n], function() setTab(n) end) end
 
 	local toggleGui = Core18.make("ScreenGui", { Name = "AuraHubToggle", ResetOnSpawn = false, DisplayOrder = 1000006, Enabled = false }, Core18.parentGui)
@@ -771,8 +812,9 @@ do
 
 	local startT, done, conn = os.clock(), false, nil
 	conn = Core18.RunService.RenderStepped:Connect(function()
-		if done then return end
 		local t = os.clock()
+		for _, r in ipairs(uiCodeRows) do r.lbl.Position = UDim2.fromOffset(8, (r.y - t * r.spd) % 300) end
+		if done then return end
 		local prog = math.clamp((t - startT) / (Core18.LOAD_DURATION or 5), 0, 1)
 		local pct = math.floor(prog * 100 + 0.5)
 		pctLbl.Text, barFill.Size = tostring(pct) .. "%", UDim2.fromScale(prog, 1)
@@ -840,21 +882,21 @@ end
 do
 	local Core20, St20, Ru20 = _G.AuraHubV8Core, _G.AuraHubV8_States, _G.AuraHubV8_RigUtils
 	local page, y = _G.AuraHubV8_UI.pages.AURA, 6
-	local function mkSec(t) Core20.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core20.GREEN_LIGHT, ZIndex = 5 }, page) y += 24 end
-	local function mkTog(lbl, g, s) local b = Core20.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core20.GREEN_DARK or Core20.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core20.round(b, 6) Core20.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core20.GREEN_DARK or Core20.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
+	local function mkSec(t) Core20.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core20.GREEN_LIGHT, ZIndex = 6 }, page) y += 24 end
+	local function mkTog(lbl, g, s) local b = Core20.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core20.GREEN_DARK or Core20.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core20.round(b, 6) Core20.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core20.GREEN_DARK or Core20.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
 	local function mkSld(lbl, mn, mx, g, s)
-		local row = Core20.make("Frame", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core20.BG_PANEL, BorderSizePixel = 0, ZIndex = 5 }, page) Core20.round(row, 6)
-		Core20.make("TextLabel", { Size = UDim2.new(0.54, -6, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = lbl, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core20.TEXT_LIGHT, ZIndex = 6 }, row)
-		local box = Core20.makeCtrl("TextBox", { Size = UDim2.fromOffset(52, 20), Position = UDim2.new(1, -116, 0.5, -10), BackgroundColor3 = Core20.BG_INPUT, Text = tostring(g()), Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core20.GREEN_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row)
-		local d = Core20.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -60, 0.5, -10), BackgroundColor3 = Core20.TAB_BG_DARK, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row)
-		local inc = Core20.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -30, 0.5, -10), BackgroundColor3 = Core20.TAB_BG_DARK, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row)
+		local row = Core20.make("Frame", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core20.BG_PANEL, BorderSizePixel = 0, ZIndex = 6 }, page) Core20.round(row, 6)
+		Core20.make("TextLabel", { Size = UDim2.new(0.54, -6, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = lbl, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core20.TEXT_LIGHT, ZIndex = 7 }, row)
+		local box = Core20.makeCtrl("TextBox", { Size = UDim2.fromOffset(52, 20), Position = UDim2.new(1, -116, 0.5, -10), BackgroundColor3 = Core20.BG_INPUT, Text = tostring(g()), Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core20.GREEN_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row)
+		local d = Core20.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -60, 0.5, -10), BackgroundColor3 = Core20.TAB_BG_DARK, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row)
+		local inc = Core20.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -30, 0.5, -10), BackgroundColor3 = Core20.TAB_BG_DARK, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row)
 		Core20.round(box, 5) Core20.round(d, 5) Core20.round(inc, 5)
 		local function ap(v) local nv = Core20.clampRange(v, mn, mx, g()) s(nv) box.Text = tostring(nv) end
 		box.FocusLost:Connect(function() ap(box.Text) end) Core20.onTap(d, function() ap(g() - 1) end) Core20.onTap(inc, function() ap(g() + 1) end) y += 33
 	end
 	mkSec("5-RING PULSAR AURA")
 	mkTog("Pulsar Aura", function() return St20.auraState.enabled end, function(v) St20.auraState.enabled = v if v then Ru20.buildPulsarRig() else Ru20.destroyAuraRig() end end)
-	local posBtn = Core20.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core20.BG_PANEL, Text = "Position Mode: " .. St20.auraState.positionMode, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core20.round(posBtn, 6)
+	local posBtn = Core20.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core20.BG_PANEL, Text = "Position Mode: " .. St20.auraState.positionMode, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core20.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core20.round(posBtn, 6)
 	Core20.onTap(posBtn, function() St20.auraState.positionMode = (St20.auraState.positionMode == "BACKWARD") and "HEAD" or "BACKWARD" posBtn.Text = "Position Mode: " .. St20.auraState.positionMode end) y += 33
 	mkSld("Orbital Speed (1-10)", 1, 10, function() return St20.auraState.orbitalSpeed end, function(v) St20.auraState.orbitalSpeed = v end)
 	mkSld("Heartbeat (1-10)", 1, 10, function() return St20.auraState.heartbeat end, function(v) St20.auraState.heartbeat = v end)
@@ -867,56 +909,56 @@ do
 	mkSld("Crown Height (1-10)", 1, 10, function() return St20.auraState.crownHeight end, function(v) St20.auraState.crownHeight = v end)
 	page.CanvasSize = UDim2.fromOffset(0, y + 12)
 end
--- // PART 21/28: UFO TAB - MAIN & RAILGUN CONTROLS
+-- // PART 21/28: SPECIAL AURA TAB - RIG & RAILGUN CONTROLS
 do
 	local Core21, St21, Ru21, Wp21 = _G.AuraHubV8Core, _G.AuraHubV8_States, _G.AuraHubV8_RigUtils, _G.AuraHubV8_Weapons
-	local page, y = _G.AuraHubV8_UI.pages.UFO, 6
-	local function mkSec(t) Core21.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core21.GREEN_LIGHT, ZIndex = 5 }, page) y += 24 end
-	local function mkTog(lbl, g, s) local b = Core21.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core21.GREEN_DARK or Core21.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core21.round(b, 6) Core21.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core21.GREEN_DARK or Core21.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
+	local page, y = _G.AuraHubV8_UI.pages["SPECIAL AURA"], 6
+	local function mkSec(t) Core21.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core21.GREEN_LIGHT, ZIndex = 6 }, page) y += 24 end
+	local function mkTog(lbl, g, s) local b = Core21.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core21.GREEN_DARK or Core21.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core21.round(b, 6) Core21.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core21.GREEN_DARK or Core21.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
 	local function mkSld(lbl, mn, mx, g, s)
-		local row = Core21.make("Frame", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core21.BG_PANEL, BorderSizePixel = 0, ZIndex = 5 }, page) Core21.round(row, 6)
-		Core21.make("TextLabel", { Size = UDim2.new(0.54, -6, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = lbl, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core21.TEXT_LIGHT, ZIndex = 6 }, row)
-		local box = Core21.makeCtrl("TextBox", { Size = UDim2.fromOffset(52, 20), Position = UDim2.new(1, -116, 0.5, -10), BackgroundColor3 = Core21.BG_INPUT, Text = tostring(g()), Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core21.GREEN_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row)
-		local d = Core21.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -60, 0.5, -10), BackgroundColor3 = Core21.TAB_BG_DARK, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row)
-		local inc = Core21.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -30, 0.5, -10), BackgroundColor3 = Core21.TAB_BG_DARK, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row)
+		local row = Core21.make("Frame", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core21.BG_PANEL, BorderSizePixel = 0, ZIndex = 6 }, page) Core21.round(row, 6)
+		Core21.make("TextLabel", { Size = UDim2.new(0.54, -6, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = lbl, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core21.TEXT_LIGHT, ZIndex = 7 }, row)
+		local box = Core21.makeCtrl("TextBox", { Size = UDim2.fromOffset(52, 20), Position = UDim2.new(1, -116, 0.5, -10), BackgroundColor3 = Core21.BG_INPUT, Text = tostring(g()), Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core21.GREEN_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row)
+		local d = Core21.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -60, 0.5, -10), BackgroundColor3 = Core21.TAB_BG_DARK, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row)
+		local inc = Core21.makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 20), Position = UDim2.new(1, -30, 0.5, -10), BackgroundColor3 = Core21.TAB_BG_DARK, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row)
 		Core21.round(box, 5) Core21.round(d, 5) Core21.round(inc, 5)
 		local function ap(v) local nv = Core21.clampRange(v, mn, mx, g()) s(nv) box.Text = tostring(nv) end
 		box.FocusLost:Connect(function() ap(box.Text) end) Core21.onTap(d, function() ap(g() - 1) end) Core21.onTap(inc, function() ap(g() + 1) end) y += 33
 	end
-	mkSec("HEAD UFO RIG")
+	mkSec("SPECIAL AURA UFO RIG")
 	mkTog("Head UFO", function() return St21.ufoState.enabled end, function(v) St21.ufoState.enabled = v if v then Ru21.buildDetailedUfoRig() else St21.stopUfoFly() Ru21.destroyUfoRig() end end)
 	mkTog("Spin Around Head", function() return St21.ufoState.spinAroundHead end, function(v) St21.ufoState.spinAroundHead = v end)
 	mkSld("UFO Speed (1-10)", 1, 10, function() return St21.ufoState.speed end, function(v) St21.ufoState.speed = v end)
 	mkSld("UFO Size (1-10)", 1, 10, function() return St21.ufoState.size end, function(v) St21.ufoState.size = v end)
 	mkSld("UFO Height (1-10)", 1, 10, function() return St21.ufoState.height end, function(v) St21.ufoState.height = v end)
-	mkSec("RAILGUN")
-	mkTog("Railgun", function() return St21.ufoState.railgunEnabled end, function(v) St21.ufoState.railgunEnabled = v end)
+	mkSec("RAILGUN (OPENS MINI HUD)")
+	mkTog("Railgun", function() return St21.ufoState.railgunEnabled end, function(v) St21.ufoState.railgunEnabled = v if v and not St21.ufoState.enabled then St21.ufoState.enabled = true Ru21.buildDetailedUfoRig() end end)
 	mkTog("Railgun Auto Shoot", function() return St21.ufoState.autoShoot end, function(v) St21.ufoState.autoShoot = v end)
 	mkTog("Railgun Click Shoot", function() return St21.ufoState.clickShoot end, function(v) St21.ufoState.clickShoot = v end)
-	local fireRg = Core21.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core21.TAB_BG_DARK_ACTIVE, Text = "FIRE RAILGUN SHOT", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core21.round(fireRg, 6)
+	local fireRg = Core21.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core21.TAB_BG_DARK_ACTIVE, Text = "FIRE RAILGUN SHOT", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core21.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core21.round(fireRg, 6)
 	Core21.onTap(fireRg, function() Wp21.triggerRailgunShot() end) y += 34
-	_G.AuraHubV8_UfoTabY = y
+	_G.AuraHubV8_SpecialTabY = y
 end
--- // PART 22/28: UFO TAB - BLASTER & FLY CONTROLS
+-- // PART 22/28: SPECIAL AURA TAB - BLASTER & FLY CONTROLS
 do
-	local Core22, St22, Wp22 = _G.AuraHubV8Core, _G.AuraHubV8_States, _G.AuraHubV8_Weapons
-	local page, y = _G.AuraHubV8_UI.pages.UFO, _G.AuraHubV8_UfoTabY or 340
-	local function mkSec(t) Core22.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core22.GREEN_LIGHT, ZIndex = 5 }, page) y += 24 end
-	local function mkTog(lbl, g, s) local b = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core22.GREEN_DARK or Core22.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core22.round(b, 6) Core22.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core22.GREEN_DARK or Core22.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
-	mkSec("RAIL BLASTER")
-	mkTog("Rail Blaster", function() return St22.ufoState.blasterEnabled end, function(v) St22.ufoState.blasterEnabled = v end)
+	local Core22, St22, Ru22, Wp22 = _G.AuraHubV8Core, _G.AuraHubV8_States, _G.AuraHubV8_RigUtils, _G.AuraHubV8_Weapons
+	local page, y = _G.AuraHubV8_UI.pages["SPECIAL AURA"], _G.AuraHubV8_SpecialTabY or 340
+	local function mkSec(t) Core22.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core22.GREEN_LIGHT, ZIndex = 6 }, page) y += 24 end
+	local function mkTog(lbl, g, s) local b = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core22.GREEN_DARK or Core22.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core22.round(b, 6) Core22.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core22.GREEN_DARK or Core22.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
+	mkSec("RAIL BLASTER (OPENS MINI HUD)")
+	mkTog("Rail Blaster", function() return St22.ufoState.blasterEnabled end, function(v) St22.ufoState.blasterEnabled = v if v and not St22.ufoState.enabled then St22.ufoState.enabled = true Ru22.buildDetailedUfoRig() end end)
 	mkTog("Blaster Auto Beam", function() return St22.ufoState.blasterAutoShoot end, function(v) St22.ufoState.blasterAutoShoot = v end)
 	mkTog("Blaster Click Shoot", function() return St22.ufoState.blasterClickShoot end, function(v) St22.ufoState.blasterClickShoot = v end)
-	local fireBall = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core22.TAB_BG_DARK_ACTIVE, Text = "FIRE BLASTER ORB", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core22.round(fireBall, 6)
+	local fireBall = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core22.TAB_BG_DARK_ACTIVE, Text = "FIRE BLASTER ORB", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core22.round(fireBall, 6)
 	Core22.onTap(fireBall, function() Wp22.triggerRailBlasterShot("ORB") end) y += 33
-	local fireBeam = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core22.GREEN_DARK, Text = "FIRE GIANT BEAM", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core22.round(fireBeam, 6)
+	local fireBeam = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core22.GREEN_DARK, Text = "FIRE GIANT BEAM", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core22.round(fireBeam, 6)
 	Core22.onTap(fireBeam, function() Wp22.triggerRailBlasterShot("BEAM") end) y += 34
 	mkSec("UFO FLY CAM")
-	local flyBtn = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core22.BG_PANEL, Text = "UFO Fly Cam: OFF", Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core22.round(flyBtn, 6)
+	local flyBtn = Core22.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core22.BG_PANEL, Text = "UFO Fly Cam: OFF", Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core22.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core22.round(flyBtn, 6)
 	Core22.onTap(flyBtn, function()
 		if _G.AuraHubV8_FlyActive then St22.stopUfoFly() flyBtn.BackgroundColor3, flyBtn.Text = Core22.BG_PANEL, "UFO Fly Cam: OFF"
 		else
-			if not St22.ufoState.enabled then St22.ufoState.enabled = true if _G.AuraHubV8_RigUtils then _G.AuraHubV8_RigUtils.buildDetailedUfoRig() end end
+			if not St22.ufoState.enabled then St22.ufoState.enabled = true Ru22.buildDetailedUfoRig() end
 			_G.AuraHubV8_FlyActive, _G.AuraHubV8_FlyPos, _G.AuraHubV8_FlyRootCF, _G.AuraHubV8_FlyVel = true, nil, nil, Vector3.zero
 			if _G.AuraHubV8_ScopeGui then _G.AuraHubV8_ScopeGui.Enabled = true end
 			flyBtn.BackgroundColor3, flyBtn.Text = Core22.GREEN_DARK, "UFO Fly Cam: ON"
@@ -925,29 +967,23 @@ do
 	y += 42
 	page.CanvasSize = UDim2.fromOffset(0, y)
 end
--- // PART 23/28: EFFECTS TAB - OVERHEAD BANNER & ANTI-LAG CONTROLS
+-- // PART 23/28: OVERHEAD BANNER TOGGLE & RESPAWN BRIDGE
 do
-	local Core23, Ru23 = _G.AuraHubV8Core, _G.AuraHubV8_RigUtils
-	local page, y = _G.AuraHubV8_UI.pages.EFFECTS, 6
-	local function mkSec(t) Core23.make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = Core23.GREEN_LIGHT, ZIndex = 5 }, page) y += 24 end
-	local function mkTog(lbl, g, s) local b = Core23.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(4, y), BackgroundColor3 = g() and Core23.GREEN_DARK or Core23.BG_PANEL, Text = lbl .. ": " .. (g() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core23.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core23.round(b, 6) Core23.onTap(b, function() local nv = not g() s(nv) b.BackgroundColor3, b.Text = nv and Core23.GREEN_DARK or Core23.BG_PANEL, lbl .. ": " .. (nv and "ON" or "OFF") end) y += 33 end
-	mkSec("VISUAL & PERFORMANCE")
-	mkTog("Overhead Banner", function() return Core23.getOverheadEnabled() end, function(v) Core23.setOverheadBannerEnabled(v) end)
-	mkTog("Anti-Lag Mode", function() return Core23.getAntiLag() end, function(v)
-		Core23.setAntiLag(v)
-		if v then
-			if _G.AuraHubV8_States then _G.AuraHubV8_States.stopUfoFly() end
+	local Core23, St23, Ru23 = _G.AuraHubV8Core, _G.AuraHubV8_States, _G.AuraHubV8_RigUtils
+	_G.AuraHubV8_SyncOverheadAndRigs = function(antiLag)
+		Core23.setAntiLag(antiLag)
+		if antiLag then
+			if St23 then St23.stopUfoFly() end
 			Ru23.destroyAuraRig() Ru23.destroyCrownRig()
 			if Ru23.destroyUfoRig then Ru23.destroyUfoRig() end
 			Core23.removeOverheadBanner()
 		else
-			if _G.AuraHubV8_States and _G.AuraHubV8_States.auraState.enabled then Ru23.buildPulsarRig() end
-			if _G.AuraHubV8_States and _G.AuraHubV8_States.auraState.crownEnabled then Ru23.buildCrownRig() end
-			if _G.AuraHubV8_States and _G.AuraHubV8_States.ufoState.enabled then Ru23.buildDetailedUfoRig() end
-			if Core23.getOverheadEnabled() and Core23.lp.Character then Core23.attachOverheadBanner(Core23.lp.Character) end
+			if St23 and St23.auraState.enabled then Ru23.buildPulsarRig() end
+			if St23 and St23.auraState.crownEnabled then Ru23.buildCrownRig() end
+			if St23 and St23.ufoState.enabled then Ru23.buildDetailedUfoRig() end
+			if Core23.getOverheadEnabled() and Core23.lp and Core23.lp.Character then Core23.attachOverheadBanner(Core23.lp.Character) end
 		end
-	end)
-	page.CanvasSize = UDim2.fromOffset(0, y + 16)
+	end
 end
 -- // PART 24/28: SETTINGS TAB (4 SECTIONS)
 do
@@ -955,56 +991,56 @@ do
 	local page, mainFrame = ui.pages.SETTINGS, ui.mainFrame
 	local uiScale = mainFrame:FindFirstChildOfClass("UIScale") or Core24.make("UIScale", { Scale = 1 }, mainFrame)
 	local y = 6
-	local function mkSec(t) Core24.make("TextLabel", { Size = UDim2.new(1, -10, 0, 20), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Core24.GREEN_LIGHT, ZIndex = 5 }, page) y += 22 end
+	local function mkSec(t) Core24.make("TextLabel", { Size = UDim2.new(1, -10, 0, 20), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, Text = t, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Core24.GREEN_LIGHT, ZIndex = 6 }, page) y += 22 end
 
 	mkSec("1. PROFILE & OWNER")
-	local prof = Core24.make("Frame", { Size = UDim2.new(1, -10, 0, 54), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core24.BG_PANEL, BorderSizePixel = 0, ZIndex = 5 }, page) Core24.round(prof, 8)
-	local av = Core24.make("ImageLabel", { Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Core24.BG_INPUT, BorderSizePixel = 0, ZIndex = 6, Image = "" }, prof) Core24.round(av, 999) Core24.stroke(av, Core24.GREEN_LIGHT, 1.5, 0.1)
-	Core24.make("TextLabel", { Size = UDim2.new(1, -58, 0, 20), Position = UDim2.fromOffset(54, 7), BackgroundTransparency = 1, Text = "USER: " .. tostring(Core24.lp.Name), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core24.TEXT_LIGHT, ZIndex = 6 }, prof)
-	Core24.make("TextLabel", { Size = UDim2.new(1, -58, 0, 18), Position = UDim2.fromOffset(54, 28), BackgroundTransparency = 1, Text = "OWNER TAG: " .. tostring(Core24.OWNER_USERNAME), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Core24.GREEN_LIGHT, ZIndex = 6 }, prof)
+	local prof = Core24.make("Frame", { Size = UDim2.new(1, -10, 0, 54), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core24.BG_PANEL, BorderSizePixel = 0, ZIndex = 6 }, page) Core24.round(prof, 8)
+	local av = Core24.make("ImageLabel", { Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Core24.BG_INPUT, BorderSizePixel = 0, ZIndex = 7, Image = "" }, prof) Core24.round(av, 999) Core24.stroke(av, Core24.GREEN_LIGHT, 1.5, 0.1)
+	Core24.make("TextLabel", { Size = UDim2.new(1, -58, 0, 20), Position = UDim2.fromOffset(54, 7), BackgroundTransparency = 1, Text = "USER: " .. tostring(Core24.lp.Name), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core24.TEXT_LIGHT, ZIndex = 7 }, prof)
+	Core24.make("TextLabel", { Size = UDim2.new(1, -58, 0, 18), Position = UDim2.fromOffset(54, 28), BackgroundTransparency = 1, Text = "OWNER TAG: " .. tostring(Core24.OWNER_USERNAME), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Core24.GREEN_LIGHT, ZIndex = 7 }, prof)
 	if _G.AuraHubV8_FetchAvatarThumb then _G.AuraHubV8_FetchAvatarThumb(Core24.CREATOR_ROBLOX, Core24.lp.UserId, function(u) if av.Parent then av.Image = u end end) end
 	y += 62
 
 	mkSec("2. UI SIZE (%)")
-	local row = Core24.make("Frame", { Size = UDim2.new(1, -10, 0, 30), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, ZIndex = 5 }, page)
+	local row = Core24.make("Frame", { Size = UDim2.new(1, -10, 0, 30), Position = UDim2.fromOffset(4, y), BackgroundTransparency = 1, ZIndex = 6 }, page)
 	local sBtns = {}
 	for i, pct in ipairs({ 80, 90, 100, 110 }) do
-		local b = Core24.makeCtrl("TextButton", { Size = UDim2.new(0.25, -4, 1, 0), Position = UDim2.new((i - 1) * 0.25, 2, 0, 0), BackgroundColor3 = (pct == 100) and Core24.GREEN_DARK or Core24.BG_PANEL, Text = tostring(pct) .. "%", Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core24.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row) Core24.round(b, 6)
+		local b = Core24.makeCtrl("TextButton", { Size = UDim2.new(0.25, -4, 1, 0), Position = UDim2.new((i - 1) * 0.25, 2, 0, 0), BackgroundColor3 = (pct == 100) and Core24.GREEN_DARK or Core24.BG_PANEL, Text = tostring(pct) .. "%", Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core24.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row) Core24.round(b, 6)
 		table.insert(sBtns, { b = b, p = pct })
 		Core24.onTap(b, function() uiScale.Scale = pct / 100 for _, x in ipairs(sBtns) do x.b.BackgroundColor3 = (x.p == pct) and Core24.GREEN_DARK or Core24.BG_PANEL end end)
 	end
 	y += 38
 
 	mkSec("3. PERFORMANCE")
-	local anti = Core24.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 30), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core24.getAntiLag() and Core24.GREEN_DARK or Core24.BG_PANEL, Text = "ANTI-LAG: " .. (Core24.getAntiLag() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core24.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, page) Core24.round(anti, 6)
-	Core24.onTap(anti, function() local nv = not Core24.getAntiLag() Core24.setAntiLag(nv) anti.BackgroundColor3, anti.Text = nv and Core24.GREEN_DARK or Core24.BG_PANEL, "ANTI-LAG: " .. (nv and "ON" or "OFF") end)
+	local anti = Core24.makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 30), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core24.getAntiLag() and Core24.GREEN_DARK or Core24.BG_PANEL, Text = "ANTI-LAG: " .. (Core24.getAntiLag() and "ON" or "OFF"), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core24.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, page) Core24.round(anti, 6)
+	Core24.onTap(anti, function() local nv = not Core24.getAntiLag() if _G.AuraHubV8_SyncOverheadAndRigs then _G.AuraHubV8_SyncOverheadAndRigs(nv) else Core24.setAntiLag(nv) end anti.BackgroundColor3, anti.Text = nv and Core24.GREEN_DARK or Core24.BG_PANEL, "ANTI-LAG: " .. (nv and "ON" or "OFF") end)
 	y += 38
 
 	mkSec("4. ABOUT SCRIPT")
-	local abt = Core24.make("Frame", { Size = UDim2.new(1, -10, 0, 62), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core24.BG_PANEL, BorderSizePixel = 0, ZIndex = 5 }, page) Core24.round(abt, 8)
-	Core24.make("TextLabel", { Size = UDim2.new(1, -12, 1, -8), Position = UDim2.fromOffset(6, 4), BackgroundTransparency = 1, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamMedium, TextSize = 10, TextColor3 = Core24.TEXT_LIGHT, ZIndex = 6, Text = "Aura Hub v8 (" .. Core24.ENGINE_BADGE .. ")\n5-Ring Pulsar Aura, Royal Crown, Head UFO, Railgun & Rail Blaster HUDs." }, abt)
+	local abt = Core24.make("Frame", { Size = UDim2.new(1, -10, 0, 62), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core24.BG_PANEL, BorderSizePixel = 0, ZIndex = 6 }, page) Core24.round(abt, 8)
+	Core24.make("TextLabel", { Size = UDim2.new(1, -12, 1, -8), Position = UDim2.fromOffset(6, 4), BackgroundTransparency = 1, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamMedium, TextSize = 10, TextColor3 = Core24.TEXT_LIGHT, ZIndex = 7, Text = "Aura Hub v8 (" .. Core24.ENGINE_BADGE .. ")\n5-Ring Pulsar Aura, Royal Crown, Special Aura UFO, Railgun & Blaster HUDs." }, abt)
 	page.CanvasSize = UDim2.fromOffset(0, y + 76)
 end
 -- // PART 25/28: CREDITS TAB (PROFILE + SOCIALS + CODE BG)
 do
 	local Core25, page = _G.AuraHubV8Core, _G.AuraHubV8_UI.pages.CREDITS
-	local bgCode = Core25.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1 }, page)
+	local bgCode = Core25.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4 }, page)
 	local snips = { "function AuraHubV8.init() return true end", "local owner = 'Hamzasaifi123321'", "PulsarAura:SetRings(5)", "Credits.Discord = 'ilovesab0096'" }
 	local lines = {}
-	for i = 1, 10 do table.insert(lines, { lbl = Core25.make("TextLabel", { Size = UDim2.new(1.5, 0, 0, 15), Position = UDim2.fromOffset(6, (i - 1) * 28), BackgroundTransparency = 1, Text = snips[((i - 1) % #snips) + 1], TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Code, TextSize = 10, TextColor3 = Core25.GREEN_LIGHT, TextTransparency = 0.84, ZIndex = 1 }, bgCode), y = (i - 1) * 28, spd = 12 + (i % 3) * 5 }) end
+	for i = 1, 10 do table.insert(lines, { lbl = Core25.make("TextLabel", { Size = UDim2.new(1.5, 0, 0, 15), Position = UDim2.fromOffset(6, (i - 1) * 28), BackgroundTransparency = 1, Text = snips[((i - 1) % #snips) + 1], TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.Code, TextSize = 10, TextColor3 = Core25.GREEN_LIGHT, TextTransparency = 0.84, ZIndex = 4 }, bgCode), y = (i - 1) * 28, spd = 12 + (i % 3) * 5 }) end
 	Core25.RunService.RenderStepped:Connect(function() local t = os.clock() for _, x in ipairs(lines) do x.lbl.Position = UDim2.fromOffset(6, (x.y - t * x.spd) % 280) end end)
 
-	local hero = Core25.make("Frame", { Size = UDim2.new(1, -10, 0, 68), Position = UDim2.fromOffset(4, 6), BackgroundColor3 = Core25.BG_PANEL, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 5 }, page) Core25.round(hero, 10) Core25.stroke(hero, Core25.GREEN_LIGHT, 1.5, 0.15)
-	local av = Core25.make("ImageLabel", { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Core25.BG_INPUT, BorderSizePixel = 0, ZIndex = 6, Image = "" }, hero) Core25.round(av, 999) Core25.stroke(av, Core25.GREEN_LIGHT, 1.8, 0.08)
-	Core25.make("TextLabel", { Size = UDim2.new(1, -74, 0, 22), Position = UDim2.fromOffset(68, 10), BackgroundTransparency = 1, Text = "Tehreem Saifi", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = Core25.TEXT_LIGHT, ZIndex = 6 }, hero)
-	local tag = Core25.make("TextLabel", { Size = UDim2.new(0, 148, 0, 20), Position = UDim2.fromOffset(68, 36), BackgroundColor3 = Core25.GREEN_DARK, Text = "OWNER • AURA HUB V8", Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Core25.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, hero) Core25.round(tag, 6)
+	local hero = Core25.make("Frame", { Size = UDim2.new(1, -10, 0, 68), Position = UDim2.fromOffset(4, 6), BackgroundColor3 = Core25.BG_PANEL, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 6 }, page) Core25.round(hero, 10) Core25.stroke(hero, Core25.GREEN_LIGHT, 1.5, 0.15)
+	local av = Core25.make("ImageLabel", { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Core25.BG_INPUT, BorderSizePixel = 0, ZIndex = 7, Image = "" }, hero) Core25.round(av, 999) Core25.stroke(av, Core25.GREEN_LIGHT, 1.8, 0.08)
+	Core25.make("TextLabel", { Size = UDim2.new(1, -74, 0, 22), Position = UDim2.fromOffset(68, 10), BackgroundTransparency = 1, Text = "Tehreem Saifi", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = Core25.TEXT_LIGHT, ZIndex = 7 }, hero)
+	local tag = Core25.make("TextLabel", { Size = UDim2.new(0, 148, 0, 20), Position = UDim2.fromOffset(68, 36), BackgroundColor3 = Core25.GREEN_DARK, Text = "OWNER • AURA HUB V8", Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Core25.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, hero) Core25.round(tag, 6)
 	if _G.AuraHubV8_FetchAvatarThumb then _G.AuraHubV8_FetchAvatarThumb(Core25.CREATOR_ROBLOX, Core25.lp.UserId, function(u) if av.Parent then av.Image = u end end) end
 
 	local y = 84
 	for _, c in ipairs({ { l = "Roblox", v = Core25.CREATOR_ROBLOX }, { l = "Instagram", v = Core25.CREATOR_INSTA }, { l = "Discord", v = Core25.CREATOR_DISCORD } }) do
-		local row = Core25.make("Frame", { Size = UDim2.new(1, -10, 0, 34), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core25.BG_PANEL, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 5 }, page) Core25.round(row, 8)
-		Core25.make("TextLabel", { Size = UDim2.new(1, -78, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = c.l .. ": " .. c.v, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core25.TEXT_LIGHT, ZIndex = 6 }, row)
-		local cp = Core25.makeCtrl("TextButton", { Size = UDim2.fromOffset(60, 24), Position = UDim2.new(1, -66, 0.5, -12), BackgroundColor3 = Core25.TAB_BG_DARK_ACTIVE, Text = "COPY", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = Core25.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, row) Core25.round(cp, 6)
+		local row = Core25.make("Frame", { Size = UDim2.new(1, -10, 0, 34), Position = UDim2.fromOffset(4, y), BackgroundColor3 = Core25.BG_PANEL, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 6 }, page) Core25.round(row, 8)
+		Core25.make("TextLabel", { Size = UDim2.new(1, -78, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = c.l .. ": " .. c.v, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Core25.TEXT_LIGHT, ZIndex = 7 }, row)
+		local cp = Core25.makeCtrl("TextButton", { Size = UDim2.fromOffset(60, 24), Position = UDim2.new(1, -66, 0.5, -12), BackgroundColor3 = Core25.TAB_BG_DARK_ACTIVE, Text = "COPY", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = Core25.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 7 }, row) Core25.round(cp, 6)
 		Core25.onTap(cp, function() if typeof(setclipboard) == "function" then pcall(setclipboard, c.v) cp.Text = "COPIED" task.delay(1, function() if cp.Parent then cp.Text = "COPY" end end) end end)
 		y += 42
 	end
@@ -1013,42 +1049,54 @@ end
 -- // PART 26/28: MINI WEAPON HUDS (RAILGUN & RAIL BLASTER)
 do
 	local Core26, St26, Ru26, Wp26 = _G.AuraHubV8Core, _G.AuraHubV8_States, _G.AuraHubV8_RigUtils, _G.AuraHubV8_Weapons
-	local function toggleFly(btn)
-		if _G.AuraHubV8_FlyActive then St26.stopUfoFly() if btn then btn.BackgroundColor3, btn.Text = Core26.BG_PANEL, "Fly UFO: OFF" end
+	local function makeDraggable(frame, handle)
+		local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
+		handle.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then dragging, dragStart, startPos = true, inp.Position, frame.Position inp.Changed:Connect(function() if inp.UserInputState == Enum.UserInputState.End then dragging = false end end) end end)
+		handle.InputChanged:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then dragInput = inp end end)
+		Core26.UserInputService.InputChanged:Connect(function(inp) if dragging and inp == dragInput then local d = inp.Position - dragStart frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y) end end)
+	end
+	local function toggleFly()
+		if _G.AuraHubV8_FlyActive then St26.stopUfoFly()
 		else
 			if not St26.ufoState.enabled then St26.ufoState.enabled = true Ru26.buildDetailedUfoRig() end
 			_G.AuraHubV8_FlyActive, _G.AuraHubV8_FlyPos, _G.AuraHubV8_FlyRootCF, _G.AuraHubV8_FlyVel = true, nil, nil, Vector3.zero
 			if _G.AuraHubV8_ScopeGui then _G.AuraHubV8_ScopeGui.Enabled = true end
-			if btn then btn.BackgroundColor3, btn.Text = Core26.GREEN_DARK, "Fly UFO: ON" end
 		end
 	end
 	local function mkHud(name, title, pos, specs)
 		local old = Core26.parentGui:FindFirstChild(name) if old then pcall(function() old:Destroy() end) end
-		local sg = Core26.make("ScreenGui", { Name = name, ResetOnSpawn = false, DisplayOrder = 1000004, Enabled = false }, Core26.parentGui)
-		local box = Core26.make("Frame", { Size = UDim2.fromOffset(146, 36 + #specs * 32), Position = pos, BackgroundColor3 = Core26.BG_DARK, BorderSizePixel = 0, ZIndex = 4 }, sg) Core26.round(box, 10)
-		local st = Core26.stroke(box, Core26.GREEN_LIGHT, 1.6, 0.12) if _G.AuraHubV8_ApplyFlickerBorder then _G.AuraHubV8_ApplyFlickerBorder(box, st, 14) end
-		Core26.make("TextLabel", { Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 4), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Core26.GREEN_LIGHT, ZIndex = 5 }, box)
+		local sg = Core26.make("ScreenGui", { Name = name, ResetOnSpawn = false, DisplayOrder = 1000009, Enabled = false }, Core26.parentGui)
+		local box = Core26.make("Frame", { Size = UDim2.fromOffset(154, 34 + #specs * 31), Position = pos, BackgroundColor3 = Core26.BG_DARK, BorderSizePixel = 0, ZIndex = 8 }, sg) Core26.round(box, 10)
+		local st = Core26.stroke(box, Core26.GREEN_LIGHT, 1.8, 0.1) if _G.AuraHubV8_ApplyFlickerBorder then _G.AuraHubV8_ApplyFlickerBorder(box, st, 15) end
+		local hdr = Core26.make("TextLabel", { Size = UDim2.new(1, -12, 0, 22), Position = UDim2.fromOffset(6, 4), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Core26.GREEN_LIGHT, ZIndex = 9 }, box)
+		makeDraggable(box, hdr)
 		local refs = {}
-		for i, sp in ipairs(specs) do local b = Core26.makeCtrl("TextButton", { Size = UDim2.new(1, -12, 0, 26), Position = UDim2.fromOffset(6, 30 + (i - 1) * 31), BackgroundColor3 = Core26.BG_PANEL, Text = sp.label, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core26.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 6 }, box) Core26.round(b, 6) Core26.onTap(b, function() sp.fn(b) end) refs[sp.key] = b end
+		for i, sp in ipairs(specs) do local b = Core26.makeCtrl("TextButton", { Size = UDim2.new(1, -12, 0, 25), Position = UDim2.fromOffset(6, 28 + (i - 1) * 30), BackgroundColor3 = Core26.BG_PANEL, Text = sp.label, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = Core26.TEXT_LIGHT, BorderSizePixel = 0, ZIndex = 10 }, box) Core26.round(b, 6) Core26.onTap(b, function() sp.fn(b) end) refs[sp.key] = b end
 		return sg, refs
 	end
-	local rgGui, rgRefs = mkHud("AuraHubRailgunMiniUI", "RAILGUN HUD", UDim2.new(1, -162, 0.35, 0), {
-		{ key = "fly", label = "Fly UFO: OFF", fn = function(b) toggleFly(b) end },
-		{ key = "auto", label = "Auto Shoot: OFF", fn = function(b) St26.ufoState.autoShoot = not St26.ufoState.autoShoot b.BackgroundColor3, b.Text = St26.ufoState.autoShoot and Core26.GREEN_DARK or Core26.BG_PANEL, "Auto Shoot: " .. (St26.ufoState.autoShoot and "ON" or "OFF") end },
+	local rgGui, rgRefs = mkHud("AuraHubRailgunMiniUI", "RAILGUN OPTIONS", UDim2.new(1, -168, 0.32, 0), {
+		{ key = "fly", label = "Fly UFO: OFF", fn = function() toggleFly() end },
+		{ key = "auto", label = "Auto Shoot: OFF", fn = function() St26.ufoState.autoShoot = not St26.ufoState.autoShoot end },
 		{ key = "shoot", label = "Shoot", fn = function() Wp26.triggerRailgunShot() end },
-		{ key = "click", label = "Click Shoot: OFF", fn = function(b) St26.ufoState.clickShoot = not St26.ufoState.clickShoot b.BackgroundColor3, b.Text = St26.ufoState.clickShoot and Core26.GREEN_DARK or Core26.BG_PANEL, "Click Shoot: " .. (St26.ufoState.clickShoot and "ON" or "OFF") end },
+		{ key = "click", label = "Click Shoot: OFF", fn = function() St26.ufoState.clickShoot = not St26.ufoState.clickShoot end },
+		{ key = "off", label = "Turn OFF Railgun", fn = function() St26.ufoState.railgunEnabled = false end },
 	})
-	local rbGui, rbRefs = mkHud("AuraHubBlasterMiniUI", "BLASTER HUD", UDim2.new(1, -316, 0.35, 0), {
-		{ key = "fly", label = "Fly UFO: OFF", fn = function(b) toggleFly(b) end },
-		{ key = "auto", label = "Auto Shoot: OFF", fn = function(b) St26.ufoState.blasterAutoShoot = not St26.ufoState.blasterAutoShoot b.BackgroundColor3, b.Text = St26.ufoState.blasterAutoShoot and Core26.GREEN_DARK or Core26.BG_PANEL, "Auto Shoot: " .. (St26.ufoState.blasterAutoShoot and "ON" or "OFF") end },
-		{ key = "shoot", label = "Shoot", fn = function() Wp26.triggerRailBlasterShot("ORB") end },
+	local rbGui, rbRefs = mkHud("AuraHubBlasterMiniUI", "BLASTER OPTIONS", UDim2.new(1, -330, 0.32, 0), {
+		{ key = "fly", label = "Fly UFO: OFF", fn = function() toggleFly() end },
+		{ key = "auto", label = "Auto Beam: OFF", fn = function() St26.ufoState.blasterAutoShoot = not St26.ufoState.blasterAutoShoot end },
+		{ key = "shoot", label = "Shoot Orb", fn = function() Wp26.triggerRailBlasterShot("ORB") end },
 		{ key = "beam", label = "Giant Beam", fn = function() Wp26.triggerRailBlasterShot("BEAM") end },
-		{ key = "click", label = "Click Shoot: OFF", fn = function(b) St26.ufoState.blasterClickShoot = not St26.ufoState.blasterClickShoot b.BackgroundColor3, b.Text = St26.ufoState.blasterClickShoot and Core26.GREEN_DARK or Core26.BG_PANEL, "Click Shoot: " .. (St26.ufoState.blasterClickShoot and "ON" or "OFF") end },
+		{ key = "click", label = "Click Shoot: OFF", fn = function() St26.ufoState.blasterClickShoot = not St26.ufoState.blasterClickShoot end },
+		{ key = "off", label = "Turn OFF Blaster", fn = function() St26.ufoState.blasterEnabled = false end },
 	})
 	Core26.RunService.RenderStepped:Connect(function()
-		rgGui.Enabled, rbGui.Enabled = (St26.ufoState.enabled and St26.ufoState.railgunEnabled) == true, (St26.ufoState.enabled and St26.ufoState.blasterEnabled) == true
-		if rgRefs.fly then rgRefs.fly.BackgroundColor3, rgRefs.fly.Text = _G.AuraHubV8_FlyActive and Core26.GREEN_DARK or Core26.BG_PANEL, "Fly UFO: " .. (_G.AuraHubV8_FlyActive and "ON" or "OFF") end
-		if rbRefs.fly then rbRefs.fly.BackgroundColor3, rbRefs.fly.Text = _G.AuraHubV8_FlyActive and Core26.GREEN_DARK or Core26.BG_PANEL, "Fly UFO: " .. (_G.AuraHubV8_FlyActive and "ON" or "OFF") end
+		rgGui.Enabled, rbGui.Enabled = (St26.ufoState.railgunEnabled == true), (St26.ufoState.blasterEnabled == true)
+		if rgRefs.fly then rgRefs.fly.Text, rgRefs.fly.BackgroundColor3 = "Fly UFO: " .. (_G.AuraHubV8_FlyActive and "ON" or "OFF"), _G.AuraHubV8_FlyActive and Core26.GREEN_DARK or Core26.BG_PANEL end
+		if rgRefs.auto then rgRefs.auto.Text, rgRefs.auto.BackgroundColor3 = "Auto Shoot: " .. (St26.ufoState.autoShoot and "ON" or "OFF"), St26.ufoState.autoShoot and Core26.GREEN_DARK or Core26.BG_PANEL end
+		if rgRefs.click then rgRefs.click.Text, rgRefs.click.BackgroundColor3 = "Click Shoot: " .. (St26.ufoState.clickShoot and "ON" or "OFF"), St26.ufoState.clickShoot and Core26.GREEN_DARK or Core26.BG_PANEL end
+		if rbRefs.fly then rbRefs.fly.Text, rbRefs.fly.BackgroundColor3 = "Fly UFO: " .. (_G.AuraHubV8_FlyActive and "ON" or "OFF"), _G.AuraHubV8_FlyActive and Core26.GREEN_DARK or Core26.BG_PANEL end
+		if rbRefs.auto then rbRefs.auto.Text, rbRefs.auto.BackgroundColor3 = "Auto Beam: " .. (St26.ufoState.blasterAutoShoot and "ON" or "OFF"), St26.ufoState.blasterAutoShoot and Core26.GREEN_DARK or Core26.BG_PANEL end
+		if rbRefs.click then rbRefs.click.Text, rbRefs.click.BackgroundColor3 = "Click Shoot: " .. (St26.ufoState.blasterClickShoot and "ON" or "OFF"), St26.ufoState.blasterClickShoot and Core26.GREEN_DARK or Core26.BG_PANEL end
 	end)
 end
 -- // PART 27/28: FLY SCOPE & CLICK-TO-SHOOT INPUT HANDLER
